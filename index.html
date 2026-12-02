@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>扫雷 · 链接分享盘面</title>
+<meta name="description" content="一个用链接分享盘面的扫雷游戏：同一个链接就是同一个雷区，手机和电脑都能玩，可以比谁更快。">
+<meta property="og:title" content="扫雷 · 同一个链接，同一个雷区">
+<meta property="og:description" content="点开链接直接开玩，比一比谁清得更快。手机、电脑都支持。">
+<meta property="og:type" content="website">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23222c3d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ff5c62'/%3E%3Cpath d='M16 4v5M16 23v5M4 16h5M23 16h5' stroke='%23e8eef8' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b0e14;
+    --glow:rgba(90,169,255,.10);
+    --panel:rgba(255,255,255,.05);
+    --panel-line:rgba(255,255,255,.09);
+    --cell:#313d52;
+    --cell-top:#41506b;
+    --open:#151b25;
+    --open-line:rgba(255,255,255,.055);
+    --text:#e8eef8;
+    --muted:#8c9ab1;
+    --accent:#5aa9ff;
+    --danger:#ff5c62;
+    --ok:#3ddc97;
+    --shadow:0 12px 34px rgba(0,0,0,.5);
+    --n1:#5aa9ff; --n2:#3ddc97; --n3:#ff7b8a; --n4:#b78bff;
+    --n5:#ffb454; --n6:#35d3dd; --n7:#dbe6f5; --n8:#9aa8bd;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      color-scheme: light;
+      --bg:#eef1f6;
+      --glow:rgba(21,103,211,.08);
+      --panel:rgba(255,255,255,.8);
+      --panel-line:rgba(16,24,40,.10);
+      --cell:#c2cddd;
+      --cell-top:#d6dfec;
+      --open:#e6eaf1;
+      --open-line:rgba(16,24,40,.07);
+      --text:#131a26;
+      --muted:#5d6b82;
+      --accent:#1567d3;
+      --danger:#d13b46;
+      --ok:#0f8f5b;
+      --shadow:0 12px 30px rgba(20,30,50,.14);
+      --n1:#1567d3; --n2:#0f8f5b; --n3:#d13b46; --n4:#7a3fd6;
+      --n5:#b3700a; --n6:#0b7c85; --n7:#2b3646; --n8:#5d6b82;
+    }
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 520px at 50% -8%, var(--glow), transparent 70%),
+      var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+    touch-action:manipulation;
+    overflow:hidden;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
+
+  .app{
+    height:100%;
+    max-width:860px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);
+  }
+
+  header{display:flex;align-items:center;gap:10px}
+  header h1{
+    font-size:17px;margin:0;letter-spacing:.3px;font-weight:650;
+    display:flex;align-items:center;gap:7px;
+  }
+  header h1 .dot{width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 12px var(--danger)}
+  header .spacer{flex:1}
+
+  button{
+    font:inherit;color:inherit;border:1px solid var(--panel-line);
+    background:var(--panel);border-radius:10px;padding:7px 11px;
+    cursor:pointer;transition:transform .08s ease,background .15s ease,border-color .15s ease;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  button:hover{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+  button:active{transform:scale(.96)}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .primary{background:var(--accent);border-color:transparent;color:#08111d;font-weight:650}
+  .primary:hover{background:color-mix(in srgb,var(--accent) 86%,#fff)}
+
+  .hud{
+    display:flex;align-items:center;gap:10px;
+    background:var(--panel);border:1px solid var(--panel-line);
+    border-radius:14px;padding:8px 12px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  .stat{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+  .stat b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.5px}
+  .stat small{font-size:10.5px;color:var(--muted);letter-spacing:.5px}
+  #face{font-size:26px;line-height:1;padding:5px 13px;border-radius:12px;background:var(--panel)}
+  .hud .sep{width:1px;height:26px;background:var(--panel-line)}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:64px;font-size:13px;padding:7px 4px;white-space:nowrap}
+  .seg button.on{background:var(--accent);border-color:transparent;color:#08111d;font-weight:650}
+
+  #boardWrap{
+    flex:1;min-height:0;display:flex;overflow:auto;
+    padding:2px;border-radius:14px;
+  }
+  #board{
+    display:grid;gap:var(--gap,3px);margin:auto;
+    padding:6px;border-radius:12px;
+    background:var(--panel);border:1px solid var(--panel-line);
+    box-shadow:var(--shadow);
+  }
+  #board.shake{animation:shake .42s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes shake{
+    10%,90%{transform:translateX(-2px)} 20%,80%{transform:translateX(4px)}
+    30%,50%,70%{transform:translateX(-7px)} 40%,60%{transform:translateX(7px)}
+  }
+
+  .cell{
+    width:var(--cs,30px);height:var(--cs,30px);
+    border-radius:calc(var(--cs,30px) * .18);
+    background:linear-gradient(160deg,var(--cell-top),var(--cell));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(0,0,0,.22);
+    display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--cs,30px) * .56);
+    font-weight:800;font-variant-numeric:tabular-nums;
+    overflow:hidden;
+    transition:background .1s ease;
+  }
+  .cell.open{
+    background:var(--open);
+    box-shadow:inset 0 0 0 1px var(--open-line);
+    animation:pop .16s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.86);opacity:.4}to{transform:scale(1);opacity:1}}
+  .cell.flag{font-size:calc(var(--cs,30px) * .6)}
+  .cell.mine{
+    background:color-mix(in srgb,var(--danger) 26%,var(--open));
+    animation:boom .3s ease-out backwards;
+  }
+  .cell.hit{background:var(--danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--danger) 60%,transparent)}
+  @keyframes boom{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+  .cell.wrong{background:color-mix(in srgb,var(--muted) 22%,var(--open));color:var(--danger)}
+  .cell.cursor{outline:2px solid var(--accent);outline-offset:1px;z-index:2}
+  .cell[data-n="1"]{color:var(--n1)} .cell[data-n="2"]{color:var(--n2)}
+  .cell[data-n="3"]{color:var(--n3)} .cell[data-n="4"]{color:var(--n4)}
+  .cell[data-n="5"]{color:var(--n5)} .cell[data-n="6"]{color:var(--n6)}
+  .cell[data-n="7"]{color:var(--n7)} .cell[data-n="8"]{color:var(--n8)}
+
+  .bar{display:flex;gap:8px;flex-wrap:wrap}
+  .bar button{flex:1;min-width:96px;font-size:13.5px;padding:9px 8px}
+  .bar button.on{background:var(--accent);border-color:transparent;color:#08111d;font-weight:650}
+
+  .foot{display:flex;justify-content:center;gap:8px;font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+  .foot code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  .overlay{
+    position:fixed;inset:0;z-index:50;
+    display:flex;align-items:center;justify-content:center;padding:18px;
+    background:rgba(4,7,12,.62);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    animation:fade .18s ease-out;
+  }
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .overlay[hidden]{display:none}
+  .card{
+    width:100%;max-width:380px;max-height:86vh;overflow:auto;
+    background:color-mix(in srgb,var(--bg) 88%,var(--accent) 12%);
+    border:1px solid var(--panel-line);border-radius:18px;
+    padding:20px 18px;box-shadow:var(--shadow);text-align:center;
+    animation:rise .22s cubic-bezier(.2,.9,.3,1.1);
+  }
+  @keyframes rise{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .card .big{font-size:44px;line-height:1}
+  .card h2{margin:10px 0 6px;font-size:20px}
+  .card p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .card p b{color:var(--text);font-variant-numeric:tabular-nums}
+  .card .row{display:flex;gap:8px;flex-wrap:wrap}
+  .card .row button{flex:1;min-width:104px;padding:10px 8px;font-size:14px}
+  .card.left{text-align:left}
+  .card.left h2{text-align:center}
+  .card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.75;color:var(--text)}
+  .card ul li{margin-bottom:5px}
+  .card ul li span{color:var(--muted)}
+  .fields{display:flex;gap:8px;margin:14px 0}
+  .fields label{flex:1;font-size:12px;color:var(--muted);text-align:left}
+  .fields input{
+    width:100%;margin-top:4px;font:inherit;font-size:15px;padding:8px;border-radius:9px;
+    border:1px solid var(--panel-line);background:var(--panel);color:var(--text);text-align:center;
+  }
+
+  #toast{
+    position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);
+    transform:translate(-50%,14px);z-index:60;
+    background:var(--text);color:var(--bg);
+    padding:10px 16px;border-radius:999px;font-size:13.5px;font-weight:600;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+    max-width:88vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* 公告条 */
+  #notice{
+    background:color-mix(in srgb,var(--accent) 16%,var(--panel));
+    border:1px solid color-mix(in srgb,var(--accent) 34%,transparent);
+    color:var(--text);border-radius:11px;padding:8px 12px;
+    font-size:12.5px;line-height:1.5;
+  }
+
+  /* 排行榜行 */
+  .rank-row{
+    display:flex;align-items:center;gap:10px;
+    padding:8px 4px;border-bottom:1px solid var(--panel-line);
+    font-size:13.5px;
+  }
+  .rank-row:last-child{border-bottom:none}
+  .rank-row .no{
+    width:26px;flex:none;text-align:center;font-weight:800;
+    font-variant-numeric:tabular-nums;color:var(--muted);
+  }
+  .rank-row.top1 .no{color:#ffd166}
+  .rank-row.top2 .no{color:#cfd8e3}
+  .rank-row.top3 .no{color:#e0a06a}
+  .rank-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank-row .tm{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+  .rank-empty{color:var(--muted);font-size:13px;text-align:center;padding:26px 0}
+
+  @media (max-width:420px){
+    header h1{font-size:15px}
+    .stat b{font-size:18px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1><span class="dot"></span>扫雷</h1>
+    <span class="spacer"></span>
+    <button id="rankBtn" type="button">排行榜</button>
+    <button id="helpBtn" type="button">玩法</button>
+  </header>
+
+  <div id="notice" hidden></div>
+
+  <div class="hud">
+    <div class="stat"><b id="mineNum">010</b><small>剩余雷数</small></div>
+    <div class="sep"></div>
+    <button id="face" type="button" aria-label="重新开始">🙂</button>
+    <div class="sep"></div>
+    <div class="stat"><b id="timeNum">000</b><small>用时（秒）</small></div>
+  </div>
+
+  <div class="seg" id="levels">
+    <button type="button" data-lv="easy">初级 9×9</button>
+    <button type="button" data-lv="medium">中级 16×16</button>
+    <button type="button" data-lv="hard">高级 30×16</button>
+    <button type="button" data-lv="custom">自定义</button>
+  </div>
+
+  <div id="boardWrap"><div id="board" role="grid" aria-label="雷区"></div></div>
+
+  <div class="bar">
+    <button id="flagBtn" type="button">🚩 插旗模式：关</button>
+    <button id="newBtn" type="button">新盘面</button>
+    <button id="shareBtn" type="button" class="primary">分享链接</button>
+  </div>
+
+  <div class="foot">
+    <span>盘面 <code id="boardId">#—</code></span>
+    <span>·</span>
+    <span id="bestTip">最佳 ——</span>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div class="overlay" id="overlay" hidden>
+  <div class="card">
+    <div class="big" id="ovEmoji">🎉</div>
+    <h2 id="ovTitle">通关！</h2>
+    <p id="ovSub"></p>
+    <div class="row">
+      <button class="primary" id="againBtn" type="button">再来一局</button>
+      <button id="replayBtn" type="button">重玩这盘</button>
+      <button id="ovShareBtn" type="button">分享</button>
+    </div>
+  </div>
+</div>
+
+<!-- 玩法 -->
+<div class="overlay" id="help" hidden>
+  <div class="card left">
+    <h2>怎么玩</h2>
+    <ul>
+      <li>点开格子；格子里的数字表示它周围 8 格中有几颗雷。</li>
+      <li>把所有<b>没有雷</b>的格子都翻开就通关了。</li>
+      <li>第一次点开的格子一定安全，还会自动开出一片空地。</li>
+      <li>手机：<span>轻点翻开，长按插旗；打开「插旗模式」后轻点即可插旗。</span></li>
+      <li>电脑：<span>左键翻开，右键插旗；点已翻开的数字可自动翻开周围（和弦）。</span></li>
+      <li>键盘：<span>方向键移动，空格翻开，F 插旗，R 重开。</span></li>
+      <li>分享出去的链接带着同一颗「种子」；你点下第一格之后，链接还会把那一格也带上，别人打开就是<b>一模一样的雷区</b>，可以公平地比谁更快。</li>
+    </ul>
+    <div class="row" style="margin-top:16px"><button class="primary" id="helpOk" type="button">知道了</button></div>
+  </div>
+</div>
+
+<!-- 自定义 -->
+<div class="overlay" id="custom" hidden>
+  <div class="card">
+    <h2>自定义盘面</h2>
+    <div class="fields">
+      <label>宽<input id="cw" type="number" min="5" max="40" value="12" inputmode="numeric"></label>
+      <label>高<input id="ch" type="number" min="5" max="26" value="12" inputmode="numeric"></label>
+      <label>雷数<input id="cm" type="number" min="1" max="500" value="24" inputmode="numeric"></label>
+    </div>
+    <p style="margin-bottom:12px">宽 5–40，高 5–26，雷数不能超过格子总数的 85%。</p>
+    <div class="row">
+      <button class="primary" id="customOk" type="button">开始</button>
+      <button id="customCancel" type="button">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 排行榜 -->
+<div class="overlay" id="rankBox" hidden>
+  <div class="card left">
+    <h2>排行榜</h2>
+    <div class="seg" id="rankLevels" style="margin-bottom:12px">
+      <button type="button" data-lv="easy">初级</button>
+      <button type="button" data-lv="medium">中级</button>
+      <button type="button" data-lv="hard">高级</button>
+    </div>
+    <div id="rankBody" style="min-height:120px"></div>
+    <div class="row" style="margin-top:16px"><button class="primary" id="rankOk" type="button">关闭</button></div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     扫雷 · 单文件版
+     - 雷区由 seed 决定，seed 写进 URL hash，分享链接 = 分享盘面
+     - URL 里的 f 是「第一下点开的格子」，带上它可以让所有人
+       连首次展开的区域都完全一致，真正做到公平比时间
+     ============================================================ */
+
+  var LEVELS = {
+    easy:   { w: 9,  h: 9,  m: 10 },
+    medium: { w: 16, h: 16, m: 40 },
+    hard:   { w: 30, h: 16, m: 99 }
+  };
+  var HIDDEN = 0, OPEN = 1, FLAG = 2;
+  var LONG_PRESS_MS = 360;
+
+  /* ---------- DOM ---------- */
+  var $ = function (s) { return document.querySelector(s); };
+  var boardWrap = $('#boardWrap');
+  var board     = $('#board');
+  var mineNumEl = $('#mineNum');
+  var timeNumEl = $('#timeNum');
+  var faceEl    = $('#face');
+  var boardIdEl = $('#boardId');
+  var bestTipEl = $('#bestTip');
+  var flagBtn   = $('#flagBtn');
+  var overlay   = $('#overlay');
+  var helpBox   = $('#help');
+  var customBox = $('#custom');
+  var toastEl   = $('#toast');
+
+  /* ---------- 状态 ---------- */
+  var cfg = { w: 9, h: 9, m: 10, key: 'easy' };
+  var seed = 0, fIdx = null;
+  var n = 0, NB = [], mines = null, adj = null, st = null, cells = null;
+  var minesSafe = false, started = false, over = false, won = false;
+  var revealed = 0, flags = 0, firstOpenIdx = null;
+  var t0 = 0, elapsed = 0, timerId = null;
+  var flagMode = localStorage.getItem('ms.flagMode') === '1';
+  var cursor = -1, kbMode = false;
+
+  /* ---------- 工具 ---------- */
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function pad3(v) {
+    var s = String(Math.abs(v));
+    while (s.length < 3) s = '0' + s;
+    return (v < 0 ? '-' : '') + s;
+  }
+  function rng32(s) {                    // mulberry32：同一 seed 必然同一序列
+    var a = s >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randSeed() {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      var u = new Uint32Array(1);
+      crypto.getRandomValues(u);
+      return u[0] >>> 1;
+    }
+    return (Math.random() * 0x7fffffff) | 0;
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- 网络：排行榜 / 成绩提交 ---------- */
+  var SERVER = { online: false, cfg: null, token: null, runLevel: null, submitting: false };
+
+  function api(path, opts) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('no fetch'));
+    opts = opts || {};
+    var init = { method: opts.method || 'GET', headers: { 'accept': 'application/json' } };
+    if (opts.body !== undefined) {
+      init.headers['content-type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    return fetch(path, init).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: '服务器返回了无法解析的内容' }; })
+        .then(function (j) { return { status: r.status, json: j }; });
+    });
+  }
+
+  function loadServerConfig() {
+    return api('/api/config').then(function (res) {
+      if (res.status !== 200 || !res.json.ok) throw new Error('no server');
+      SERVER.online = true;
+      SERVER.cfg = res.json.data;
+      var note = $('#notice');
+      if (SERVER.cfg.announcement) {
+        note.textContent = SERVER.cfg.announcement;
+        note.hidden = false;
+      } else note.hidden = true;
+      if (SERVER.cfg.maintenance) toast('服务器维护中，成绩暂时无法提交');
+      return SERVER.cfg;
+    }).catch(function () {
+      SERVER.online = false;
+      $('#notice').hidden = true;
+      return null;
+    });
+  }
+
+  /** 开局时向服务端登记，拿一个一次性令牌；失败就静默降级为纯本地 */
+  function startRun() {
+    SERVER.token = null;
+    if (!SERVER.online) return;
+    var lv = matchLevel();
+    api('/api/start', {
+      method: 'POST',
+      body: { level: lv, w: cfg.w, h: cfg.h, m: cfg.m, seed: seed, f: fIdx }
+    }).then(function (res) {
+      if (res.status === 200 && res.json.ok) {
+        SERVER.token = res.json.data.token;
+        SERVER.runLevel = res.json.data.level;
+      }
+    }).catch(function () {});
+  }
+
+  /** 通关后提交成绩，返回 Promise<{rank, best}|null> */
+  function submitScore() {
+    if (!SERVER.online || !SERVER.token || SERVER.submitting) return Promise.resolve(null);
+    SERVER.submitting = true;
+    var name = '';
+    try { name = localStorage.getItem('ms.name') || ''; } catch (e) {}
+    if (SERVER.cfg && SERVER.cfg.requireName && !name) {
+      name = (window.prompt('留个昵称，好上排行榜（最多 16 字）') || '').trim().slice(0, 16);
+      if (name) { try { localStorage.setItem('ms.name', name); } catch (e) {} }
+    }
+    var payload = { token: SERVER.token, elapsedMs: elapsed * 1000, name: name };
+    return api('/api/finish', { method: 'POST', body: payload }).then(function (res) {
+      SERVER.submitting = false;
+      if (res.status === 200 && res.json.ok) return res.json.data;
+      if (res.json && res.json.error) toast(res.json.error);
+      return null;
+    }).catch(function () { SERVER.submitting = false; return null; });
+  }
+
+  function renderRank(level) {
+    var body = $('#rankBody');
+    body.innerHTML = '<div class="rank-empty">加载中…</div>';
+    api('/api/leaderboard?level=' + encodeURIComponent(level) + '&limit=20').then(function (res) {
+      if (res.status !== 200 || !res.json.ok) {
+        body.innerHTML = '<div class="rank-empty">排行榜暂时不可用</div>';
+        return;
+      }
+      if (res.json.data.disabled) {
+        body.innerHTML = '<div class="rank-empty">管理员暂时关闭了排行榜</div>';
+        return;
+      }
+      var rows = res.json.data.rows || [];
+      if (!rows.length) {
+        body.innerHTML = '<div class="rank-empty">还没有人上榜，来当第一个</div>';
+        return;
+      }
+      body.innerHTML = '';
+      rows.forEach(function (r) {
+        var d = document.createElement('div');
+        d.className = 'rank-row' + (r.rank <= 3 ? ' top' + r.rank : '');
+        var no = document.createElement('span'); no.className = 'no'; no.textContent = r.rank;
+        var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
+        var tm = document.createElement('span'); tm.className = 'tm';
+        tm.textContent = (r.durationMs / 1000).toFixed(2) + 's';
+        d.appendChild(no); d.appendChild(nm); d.appendChild(tm);
+        body.appendChild(d);
+      });
+    }).catch(function () {
+      body.innerHTML = '<div class="rank-empty">排行榜暂时不可用</div>';
+    });
+  }
+
+  /* ---------- 建盘 ---------- */
+  function buildNeighbors() {
+    NB = new Array(n);
+    for (var y = 0; y < cfg.h; y++) {
+      for (var x = 0; x < cfg.w; x++) {
+        var i = y * cfg.w + x, a = [];
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            var nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= cfg.w || ny >= cfg.h) continue;
+            a.push(ny * cfg.w + nx);
+          }
+        }
+        NB[i] = a;
+      }
+    }
+  }
+
+  function placeMines() {                // 只由 seed 决定
+    mines = new Uint8Array(n);
+    var r = rng32(seed);
+    var order = new Int32Array(n);
+    for (var i = 0; i < n; i++) order[i] = i;
+    for (var j = n - 1; j > 0; j--) {    // 洗牌
+      var k = Math.floor(r() * (j + 1));
+      var t = order[j]; order[j] = order[k]; order[k] = t;
+    }
+    for (var q = 0; q < cfg.m; q++) mines[order[q]] = 1;
+  }
+
+  function computeAdj() {
+    adj = new Uint8Array(n);
+    for (var c = 0; c < n; c++) {
+      if (mines[c]) { adj[c] = 0; continue; }
+      var k = 0, nb = NB[c];
+      for (var i = 0; i < nb.length; i++) if (mines[nb[i]]) k++;
+      adj[c] = k;
+    }
+  }
+
+  // 首击安全：把落在首击 3×3 邻域里的雷，搬到最靠前的合法空位。
+  // 搬家规则是确定的（从 0 号格往后扫），所以 (seed, f) 能唯一确定一个盘面。
+  function makeSafe(idx) {
+    var zone = {}, c;
+    zone[idx] = 1;
+    var nb = NB[idx];
+    for (var i = 0; i < nb.length; i++) zone[nb[i]] = 1;
+    var need = 0;
+    for (var key in zone) {
+      var zc = parseInt(key, 10);
+      if (mines[zc]) { mines[zc] = 0; need++; }
+    }
+    if (!need) return;
+    for (c = 0; c < n && need > 0; c++) {
+      if (mines[c] || zone[c]) continue;
+      mines[c] = 1; need--;
+    }
+    computeAdj();
+  }
+
+  function buildBoard() {
+    cells = null;
+    board.innerHTML = '';
+    board.style.gridTemplateColumns = 'repeat(' + cfg.w + ', var(--cs,30px))';
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement('div');
+      d.className = 'cell';
+      d.setAttribute('role', 'gridcell');
+      d.dataset.i = i;
+      frag.appendChild(d);
+    }
+    board.appendChild(frag);
+    cells = board.children;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function paint(i) {
+    var el = cells[i], s = st[i];
+    el.className = 'cell';
+    if (s === OPEN) {
+      el.classList.add('open');
+      if (adj[i] > 0) { el.dataset.n = adj[i]; el.textContent = String(adj[i]); }
+      else { delete el.dataset.n; el.textContent = ''; }
+    } else if (s === FLAG) {
+      el.classList.add('flag');
+      el.textContent = '🚩';
+      delete el.dataset.n;
+    } else {
+      el.textContent = '';
+      delete el.dataset.n;
+    }
+  }
+
+  function updateHUD() {
+    mineNumEl.textContent = pad3(cfg.m - flags);
+    var s = over || started ? elapsed : 0;
+    timeNumEl.textContent = pad3(s > 999 ? 999 : s);
+    faceEl.textContent = over ? (won ? '😎' : '😵') : '🙂';
+    bestTipEl.textContent = bestText();
+  }
+
+  function levelKey() { return cfg.w + 'x' + cfg.h + '-' + cfg.m; }
+  function store() {
+    try { return JSON.parse(localStorage.getItem('ms.stats') || '{}'); } catch (e) { return {}; }
+  }
+  function saveStore(o) {
+    try { localStorage.setItem('ms.stats', JSON.stringify(o)); } catch (e) {}
+  }
+  function stat() { return store()[levelKey()] || { best: null, wins: 0, plays: 0 }; }
+  function bestText() {
+    var s = stat();
+    return s.best == null ? '最佳 ——' : '最佳 ' + s.best + ' 秒 · 已通关 ' + s.wins + ' 局';
+  }
+
+  /* ---------- 计时 ---------- */
+  function startTimer() {
+    if (started || over) return;
+    started = true;
+    t0 = Date.now();
+    timerId = setInterval(function () {
+      elapsed = Math.floor((Date.now() - t0) / 1000);
+      timeNumEl.textContent = pad3(elapsed > 999 ? 999 : elapsed);
+    }, 200);
+  }
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    if (started) elapsed = Math.floor((Date.now() - t0) / 1000);
+  }
+
+  /* ---------- 核心操作 ---------- */
+  function openCell(i, auto) {
+    if (over || i < 0 || i >= n) return;
+    if (st[i] === OPEN || st[i] === FLAG) return;
+    if (!minesSafe) { minesSafe = true; makeSafe(i); }
+    if (mines[i]) { lose(i); return; }
+    if (!auto) {
+      if (!started) startTimer();
+      if (firstOpenIdx === null) { firstOpenIdx = i; writeHash(); }
+    }
+    // 展开：0 的连锁
+    var stack = [i];
+    while (stack.length) {
+      var c = stack.pop();
+      if (st[c] !== HIDDEN) continue;
+      st[c] = OPEN; revealed++;
+      paint(c);
+      if (adj[c] === 0) {
+        var nb = NB[c];
+        for (var k = 0; k < nb.length; k++) if (st[nb[k]] === HIDDEN) stack.push(nb[k]);
+      }
+    }
+    updateHUD();
+    checkWin();
+  }
+
+  function toggleFlag(i) {
+    if (over || i < 0 || i >= n) return;
+    if (st[i] === OPEN) return;
+    if (!started) startTimer();
+    if (st[i] === FLAG) { st[i] = HIDDEN; flags--; }
+    else { st[i] = FLAG; flags++; }
+    paint(i);
+    updateHUD();
+  }
+
+  function chord(i) {
+    if (over || st[i] !== OPEN || adj[i] === 0) return;
+    var nb = NB[i], k, f = 0;
+    for (k = 0; k < nb.length; k++) if (st[nb[k]] === FLAG) f++;
+    if (f !== adj[i]) return;
+    for (k = 0; k < nb.length; k++) if (st[nb[k]] === HIDDEN) openCell(nb[k], false);
+  }
+
+  function checkWin() {
+    if (over) return;
+    if (revealed !== n - cfg.m) return;
+    over = true; won = true;
+    stopTimer();
+    faceEl.textContent = '😎';
+    for (var c = 0; c < n; c++) {
+      if (mines[c] && st[c] !== FLAG) { st[c] = FLAG; flags++; paint(c); }
+    }
+    mineNumEl.textContent = pad3(0);
+    timeNumEl.textContent = pad3(elapsed > 999 ? 999 : elapsed);
+
+    var all = store(), s = all[levelKey()] || { best: null, wins: 0, plays: 0 };
+    s.plays++; s.wins++;
+    var isBest = (s.best == null || elapsed < s.best);
+    if (isBest) s.best = elapsed;
+    all[levelKey()] = s; saveStore(all);
+
+    bestTipEl.textContent = bestText();
+    showOverlay(true, isBest);
+    // 提交到服务器排行榜（失败不影响本地记录）
+    submitScore().then(function (info) {
+      if (info) {
+        var extra = document.createElement('p');
+        extra.style.margin = '0 0 14px';
+        extra.innerHTML = '排行榜第 <b>' + info.rank + '</b> 名 · 该难度最快 <b>' + (info.best / 1000).toFixed(2) + '</b> 秒';
+        var sub = $('#ovSub');
+        if (sub && sub.parentNode) sub.parentNode.insertBefore(extra, sub.nextSibling);
+      }
+    });
+  }
+
+  function lose(hitIdx) {
+    over = true; won = false;
+    stopTimer();
+    faceEl.textContent = '😵';
+    var hx = hitIdx % cfg.w, hy = Math.floor(hitIdx / cfg.w);
+    for (var c = 0; c < n; c++) {
+      var el = cells[c];
+      if (mines[c] && st[c] !== FLAG) {
+        el.className = 'cell open mine';
+        el.textContent = '💣';
+        var dx = Math.abs((c % cfg.w) - hx), dy = Math.abs(Math.floor(c / cfg.w) - hy);
+        el.style.animationDelay = ((dx + dy) * 18) + 'ms';
+      } else if (!mines[c] && st[c] === FLAG) {
+        el.className = 'cell open wrong';
+        el.textContent = '❌';
+      }
+    }
+    cells[hitIdx].classList.add('hit');
+    board.classList.add('shake');
+    setTimeout(function () { board.classList.remove('shake'); }, 440);
+
+    var all = store(), s = all[levelKey()] || { best: null, wins: 0, plays: 0 };
+    s.plays++; all[levelKey()] = s; saveStore(all);
+
+    setTimeout(function () { showOverlay(false, false); }, 620);
+  }
+
+  /* ---------- 结算面板 ---------- */
+  function showOverlay(win, isBest) {
+    var s = stat();
+    $('#ovEmoji').textContent = win ? (isBest ? '🏆' : '🎉') : '💥';
+    $('#ovTitle').textContent = win ? (isBest ? '新纪录！' : '通关！') : '踩到雷了';
+    var sub = win
+      ? '用时 <b>' + elapsed + '</b> 秒 · 最佳 <b>' + (s.best == null ? elapsed : s.best) + '</b> 秒 · 累计通关 <b>' + s.wins + '</b> 局'
+      : '这盘 <b>' + cfg.w + '×' + cfg.h + '</b>、<b>' + cfg.m + '</b> 颗雷 · 翻开 <b>' + revealed + '</b> 格';
+    $('#ovSub').innerHTML = sub;
+    overlay.hidden = false;
+  }
+  function hideOverlay() { overlay.hidden = true; }
+
+  /* ---------- 一局 ---------- */
+  function newGame(o) {
+    o = o || {};
+    cfg.w = clamp(o.w || cfg.w, 5, 40) | 0;
+    cfg.h = clamp(o.h || cfg.h, 5, 26) | 0;
+    cfg.m = clamp(o.m || Math.round(cfg.w * cfg.h * 0.16), 1, Math.floor(cfg.w * cfg.h * 0.85)) | 0;
+    seed = (o.seed == null ? randSeed() : (o.seed >>> 0));
+    fIdx = (o.f == null ? null : clamp(o.f | 0, 0, cfg.w * cfg.h - 1));
+
+    n = cfg.w * cfg.h;    mines = new Uint8Array(n); adj = new Uint8Array(n); st = new Uint8Array(n);
+    minesSafe = false; started = false; over = false; won = false;
+    revealed = 0; flags = 0; firstOpenIdx = fIdx;
+    elapsed = 0; cursor = -1;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+
+    buildNeighbors();
+    placeMines();
+    computeAdj();
+    buildBoard();
+    layout();
+    updateHUD();
+    syncLevelButtons();
+    writeHash();
+
+    boardIdEl.textContent = '#' + seed.toString(36);
+
+    if (fIdx !== null) openCell(fIdx, true);   // 分享链接：盘面完全一致
+    hideOverlay();
+    startRun();                                // 向服务端登记这一局
+  }
+
+  function matchLevel() {
+    for (var k in LEVELS) {
+      var L = LEVELS[k];
+      if (L.w === cfg.w && L.h === cfg.h && L.m === cfg.m) return k;
+    }
+    return 'custom';
+  }
+
+  function syncLevelButtons() {
+    var btns = $('#levels').children;
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].dataset.lv === matchLevel());
+    }
+  }
+
+  function snapshot() {
+    var s = '', i;
+    for (i = 0; i < n; i++) s += mines[i];
+    return s;
+  }
+
+  /* ---------- URL / 分享 ---------- */
+  function writeHash() {
+    var p = 'w=' + cfg.w + '&h=' + cfg.h + '&m=' + cfg.m + '&s=' + seed;
+    if (firstOpenIdx !== null) p += '&f=' + firstOpenIdx;
+    try {
+      history.replaceState(null, '', location.pathname + location.search + '#' + p);
+    } catch (e) { /* file:// 等环境可能不允许，忽略 */ }
+  }
+  function shareURL() {
+    var p = 'w=' + cfg.w + '&h=' + cfg.h + '&m=' + cfg.m + '&s=' + seed;
+    if (firstOpenIdx !== null) p += '&f=' + firstOpenIdx;
+    return (location.href || '').split('#')[0] + '#' + p;
+  }
+  function doShare() {
+    var url = shareURL();
+    var text = '扫雷挑战：' + cfg.w + '×' + cfg.h + '、' + cfg.m + ' 颗雷，打开就是同一个雷区，比谁快？';
+    if (navigator.share) {
+      navigator.share({ title: '扫雷挑战', text: text, url: url }).catch(function () {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        toast('链接已复制，发给朋友就是同一个雷区');
+      }, function () { fallbackCopy(url); });
+      return;
+    }
+    fallbackCopy(url);
+  }
+  function fallbackCopy(url) {
+    var ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    toast(ok ? '链接已复制，发给朋友就是同一个雷区' : url);
+  }
+
+  function readHash() {
+    var raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return null;
+    var p = {};
+    raw.split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+    });
+    if (!p.w && !p.s) return null;
+    var w = clamp(parseInt(p.w, 10) || 9, 5, 40);
+    var h = clamp(parseInt(p.h, 10) || 9, 5, 26);
+    var m = clamp(parseInt(p.m, 10) || 10, 1, Math.floor(w * h * 0.85));
+    var s = p.s ? (parseInt(p.s, 10) >>> 0) : randSeed();
+    var f = (p.f != null && p.f !== '') ? clamp(parseInt(p.f, 10) || 0, 0, w * h - 1) : null;
+    return { w: w, h: h, m: m, seed: s, f: f };
+  }
+
+  /* ---------- 排版 ---------- */
+  var rafPending = false;
+  function layout() {
+    if (rafPending) return;
+    rafPending = true;
+    var run = function () {
+      rafPending = false;
+      var rect = boardWrap.getBoundingClientRect();
+      if (!rect.width) return;
+      var gap = (cfg.w > 20 || cfg.h > 20) ? 2 : 3;
+      var FRAME = 14;                       // 盘面自己的 padding(6+6) + 边框(1+1)
+      var availW = rect.width - 4 - FRAME;  // 4 = boardWrap 的 padding
+      var availH = window.innerHeight - rect.top - 8 - FRAME;
+      if (availH < 80) availH = 80;
+      var cs = Math.min(
+        (availW - (cfg.w - 1) * gap) / cfg.w,
+        (availH - (cfg.h - 1) * gap) / cfg.h
+      );
+      cs = Math.max(13, Math.min(46, Math.floor(cs)));
+      board.style.setProperty('--cs', cs + 'px');
+      board.style.setProperty('--gap', gap + 'px');
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else run();
+  }
+
+  /* ---------- 输入：指针 ---------- */
+  var press = null;
+  function clearPress() {
+    if (press && press.timer) clearTimeout(press.timer);
+    press = null;
+  }
+  function cellFrom(e) {
+    var el = e.target && e.target.closest ? e.target.closest('.cell') : null;
+    if (!el || !board.contains(el)) return -1;
+    return parseInt(el.dataset.i, 10);
+  }
+  function act(i, kind) {
+    if (i < 0 || over) return;
+    setKb(false);
+    if (kind === 'flag') toggleFlag(i);
+    else if (kind === 'chord') chord(i);
+    else if (st[i] === OPEN) chord(i);
+    else openCell(i, false);
+  }
+
+  board.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  board.addEventListener('auxclick', function (e) { e.preventDefault(); });
+
+  board.addEventListener('pointerdown', function (e) {
+    var i = cellFrom(e);
+    if (i < 0) return;
+    if (e.pointerType === 'mouse') {
+      if (e.button === 0) act(i, 'primary');
+      else if (e.button === 2) act(i, 'flag');
+      else if (e.button === 1) { e.preventDefault(); act(i, 'chord'); }
+      return;
+    }
+    clearPress();
+    press = { i: i, x: e.clientX, y: e.clientY, fired: false, moved: false };
+    press.timer = setTimeout(function () {
+      if (!press) return;
+      press.fired = true;
+      act(press.i, 'flag');
+      if (navigator.vibrate) { try { navigator.vibrate(14); } catch (err) {} }
+    }, LONG_PRESS_MS);
+  });
+
+  board.addEventListener('pointermove', function (e) {
+    if (!press) return;
+    if (Math.abs(e.clientX - press.x) > 10 || Math.abs(e.clientY - press.y) > 10) {
+      press.moved = true;
+      if (press.timer) clearTimeout(press.timer);
+    }
+  });
+
+  board.addEventListener('pointerup', function (e) {
+    if (!press) return;
+    var p = press;
+    clearPress();
+    if (p.fired || p.moved) return;
+    if (p.i !== cellFrom(e)) return;
+    act(p.i, flagMode ? 'flag' : 'primary');
+  });
+
+  board.addEventListener('pointercancel', clearPress);
+  board.addEventListener('pointerleave', clearPress);
+  window.addEventListener('blur', clearPress);
+
+  /* 鼠标双击 = 和弦（左键第一下已经处理过，这里只补一次和弦） */
+  board.addEventListener('dblclick', function (e) {
+    var i = cellFrom(e);
+    if (i >= 0 && st[i] === OPEN) chord(i);
+  });
+
+  /* ---------- 输入：键盘 ---------- */
+  function setKb(v) {
+    kbMode = v;
+    if (!v && cursor >= 0 && cells && cells[cursor]) cells[cursor].classList.remove('cursor');
+    if (!v) cursor = -1;
+  }
+  function moveCursor(dx, dy) {
+    if (cursor < 0) cursor = 0;
+    var x = cursor % cfg.w, y = Math.floor(cursor / cfg.w);
+    x = clamp(x + dx, 0, cfg.w - 1);
+    y = clamp(y + dy, 0, cfg.h - 1);
+    if (kbMode && cells[cursor]) cells[cursor].classList.remove('cursor');
+    cursor = y * cfg.w + x;
+    kbMode = true;
+    cells[cursor].classList.add('cursor');
+    if (cells[cursor].scrollIntoView) cells[cursor].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (!overlay.hidden) {
+      if (e.key === 'Escape') { hideOverlay(); helpBox.hidden = true; customBox.hidden = true; }
+      return;
+    }
+    if (helpBox.hidden === false || customBox.hidden === false) {
+      if (e.key === 'Escape') { helpBox.hidden = true; customBox.hidden = true; }
+      return;
+    }
+    var K = e.key;
+    if (tag === 'BUTTON' && (K === ' ' || K === 'Enter')) return;   // 让按钮自己响应
+    if (K === 'ArrowLeft')  { moveCursor(-1, 0); e.preventDefault(); }
+    else if (K === 'ArrowRight') { moveCursor(1, 0); e.preventDefault(); }
+    else if (K === 'ArrowUp')    { moveCursor(0, -1); e.preventDefault(); }
+    else if (K === 'ArrowDown')  { moveCursor(0, 1); e.preventDefault(); }
+    else if (K === ' ' || K === 'Enter') {
+      if (cursor < 0) cursor = 0;
+      act(cursor, st[cursor] === OPEN ? 'chord' : 'primary');
+      if (kbMode && cells[cursor]) cells[cursor].classList.add('cursor');
+      e.preventDefault();
+    }
+    else if (K === 'f' || K === 'F') { if (cursor >= 0) act(cursor, 'flag'); }
+    else if (K === 'r' || K === 'R') { newGame({ w: cfg.w, h: cfg.h, m: cfg.m, seed: randSeed() }); }
+  });
+
+  /* ---------- 按钮 ---------- */
+  $('#levels').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var lv = b.dataset.lv;
+    if (lv === 'custom') { openCustom(); return; }
+    var L = LEVELS[lv];
+    newGame({ w: L.w, h: L.h, m: L.m, seed: randSeed() });
+  });
+
+  faceEl.addEventListener('click', function () {
+    newGame({ w: cfg.w, h: cfg.h, m: cfg.m, seed: randSeed() });
+  });
+  $('#newBtn').addEventListener('click', function () {
+    newGame({ w: cfg.w, h: cfg.h, m: cfg.m, seed: randSeed() });
+  });
+  $('#shareBtn').addEventListener('click', doShare);
+  $('#ovShareBtn').addEventListener('click', doShare);
+  $('#againBtn').addEventListener('click', function () { hideOverlay(); newGame({ w: cfg.w, h: cfg.h, m: cfg.m, seed: randSeed() }); });
+  $('#replayBtn').addEventListener('click', function () { hideOverlay(); newGame({ w: cfg.w, h: cfg.h, m: cfg.m, seed: seed, f: firstOpenIdx === null ? fIdx : firstOpenIdx }); });
+
+  flagBtn.addEventListener('click', function () {
+    flagMode = !flagMode;
+    localStorage.setItem('ms.flagMode', flagMode ? '1' : '0');
+    syncFlagBtn();
+  });
+  function syncFlagBtn() {
+    flagBtn.textContent = flagMode ? '🚩 插旗模式：开' : '🚩 插旗模式：关';
+    flagBtn.classList.toggle('on', flagMode);
+  }
+
+  $('#helpBtn').addEventListener('click', function () { helpBox.hidden = false; });
+
+  /* 排行榜 */
+  var rankBox = $('#rankBox');
+  var rankLevel = 'easy';
+  $('#rankBtn').addEventListener('click', function () {
+    rankLevel = matchLevel() === 'custom' ? 'easy' : matchLevel();
+    syncRankLevels();
+    rankBox.hidden = false;
+    renderRank(rankLevel);
+  });
+  $('#rankOk').addEventListener('click', function () { rankBox.hidden = true; });
+  rankBox.addEventListener('click', function (e) { if (e.target === rankBox) rankBox.hidden = true; });
+  $('#rankLevels').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    rankLevel = b.dataset.lv;
+    syncRankLevels();
+    renderRank(rankLevel);
+  });
+  function syncRankLevels() {
+    var btns = $('#rankLevels').children;
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.lv === rankLevel);
+  }
+  $('#helpOk').addEventListener('click', function () { helpBox.hidden = true; });
+  helpBox.addEventListener('click', function (e) { if (e.target === helpBox) helpBox.hidden = true; });
+
+  function openCustom() {
+    $('#cw').value = cfg.w; $('#ch').value = cfg.h; $('#cm').value = cfg.m;
+    customBox.hidden = false;
+  }
+  $('#customCancel').addEventListener('click', function () { customBox.hidden = true; });
+  customBox.addEventListener('click', function (e) { if (e.target === customBox) customBox.hidden = true; });
+  $('#customOk').addEventListener('click', function () {
+    var w = clamp(parseInt($('#cw').value, 10) || 9, 5, 40);
+    var h = clamp(parseInt($('#ch').value, 10) || 9, 5, 26);
+    var maxM = Math.floor(w * h * 0.85);
+    var m = clamp(parseInt($('#cm').value, 10) || 10, 1, maxM);
+    customBox.hidden = true;
+    newGame({ w: w, h: h, m: m, seed: randSeed() });
+    if (parseInt($('#cm').value, 10) > maxM) toast('雷太多了，已自动调到 ' + maxM + ' 颗');
+  });
+
+  /* ---------- 自适应 ---------- */
+  var onResize = function () { layout(); };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 200); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  if (typeof ResizeObserver === 'function') {
+    try { new ResizeObserver(layout).observe(boardWrap); } catch (e) {}
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot() {
+    syncFlagBtn();
+    var conf = readHash();
+    if (conf) newGame(conf);
+    else {
+      var L = LEVELS.easy;
+      newGame({ w: L.w, h: L.h, m: L.m, seed: randSeed() });
+    }
+    // 先拉服务器配置（公告 / 是否要求昵称 / 维护状态），再补登记这一局
+    loadServerConfig().then(function () { if (SERVER.online) startRun(); });
+  }
+
+  // 调试 / 测试钩子（浏览器控制台也能用）
+  var API = {
+    newGame: newGame,
+    open: openCell,
+    flag: toggleFlag,
+    chord: chord,
+    layout: layout,
+    readHash: readHash,
+    shareURL: shareURL,
+    state: function () {
+      return {
+        cfg: { w: cfg.w, h: cfg.h, m: cfg.m }, seed: seed, n: n,
+        mines: mines, adj: adj, st: st, NB: NB,
+        minesSafe: minesSafe, started: started, over: over, won: won,
+        revealed: revealed, flags: flags, firstOpenIdx: firstOpenIdx,
+        seedSnapshot: snapshot()
+      };
+    },
+    HIDDEN: HIDDEN, OPEN: OPEN, FLAG: FLAG
+  };
+  if (typeof window !== 'undefined') window.__MS = API;
+
+  if (typeof document !== 'undefined' && document.getElementById('board')) boot();
+  globalThis.__MS_API = API;
+})();
+</script>
+</body>
+</html>
