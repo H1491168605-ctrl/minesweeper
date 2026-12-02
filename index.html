@@ -464,6 +464,10 @@
     }).catch(function () {
       SERVER.online = false;
       $('#notice').hidden = true;
+      // 纯静态托管（如 GitHub Pages）没有后端：把排行榜入口藏起来，
+      // 免得玩家点进去只看到「暂时不可用」。
+      var rb = $('#rankBtn');
+      if (rb) rb.hidden = true;
       return null;
     });
   }
